@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Script from 'next/script'
 
 export const metadata: Metadata = {
   title: 'Peak Builders Denver — Free Basement Design Consultation',
@@ -9,10 +10,14 @@ export const metadata: Metadata = {
 export default function PeakBuildersDenverLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      {/*
-        Tracking pixels (Meta Pixel / Clarity) intentionally omitted for now —
-        drop the Denver-specific pixel + Clarity <Script> tags in when ready.
-      */}
+      {/* Microsoft Clarity — shares the Peak Builders project. Denver Meta Pixel still TBD. */}
+      <Script id="ms-clarity-denver" strategy="afterInteractive">{`
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window, document, "clarity", "script", "wxkqvpec9t");
+      `}</Script>
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <link
