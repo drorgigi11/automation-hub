@@ -1,11 +1,39 @@
+'use client'
+
+import { useEffect } from 'react'
 import Header from '../_components/Header'
 import { CheckCircle } from 'lucide-react'
 
-export const metadata = {
-  title: 'Thank You — Peak Builders Denver',
+declare global {
+  interface Window {
+    fbq?: (...args: unknown[]) => void
+  }
 }
 
 export default function PeakBuildersDenverThankYou() {
+  // Fire the Meta "Lead" conversion once the pixel is ready, retrying briefly in
+  // case fbevents.js hasn't finished loading yet. Mirrors the San Diego funnel.
+  useEffect(() => {
+    let tracked = false
+    const timeouts: ReturnType<typeof setTimeout>[] = []
+
+    const trackLead = () => {
+      if (!tracked && typeof window.fbq === 'function') {
+        window.fbq('track', 'Lead')
+        tracked = true
+        timeouts.forEach(clearTimeout)
+        return true
+      }
+      return false
+    }
+
+    if (trackLead()) return
+
+    const retryDelays = [100, 300, 500, 1000, 2000]
+    retryDelays.forEach(delay => { timeouts.push(setTimeout(trackLead, delay)) })
+    return () => timeouts.forEach(clearTimeout)
+  }, [])
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--pb-bg)' }}>
       <Header />
