@@ -2,7 +2,7 @@
 
 Edit any value to the right of each label. Keep the [IDs] so I can map your changes back.
 
-Flow is 7 steps: 1 Intro · 2 Address · 3 Roof pitch · 4 Roof type · 5 Financing · 6 Estimate reveal · 7 Contact.
+Flow is 8 steps: 1 Intro · 2 Address · 3 Roof pitch · 4 Roof type · 5 Financing · 6 $1,000 in-person offer · 7 Estimate reveal · 8 Contact.
 
 ---
 
@@ -63,38 +63,52 @@ Pricing map (type → material): Asphalt Shingles → asphalt, Tiles → tile, F
 
 ---
 
-## STEP 6 — Instant estimate reveal (price blurred until they continue)
-- [6.1] Heading: **Your instant estimate is ready**
-- [6.2] Stat label 1: **Roof Area**   (value auto: e.g. "3,010 sqft")
-- [6.3] Stat label 2: **Roofing Squares**   (value auto: e.g. "30.1")
-- [6.4] Price label: **Estimated Project Cost**   (value auto: e.g. "$16,200 – $21,900")
-- [6.5] Blur overlay text: **Enter your info to reveal your price**
-- [6.6] Footnote (satellite): **Preliminary estimate based on satellite roof measurement. Final pricing confirmed after a free on-site inspection.**
-- [6.7] Footnote (manual): **Preliminary estimate based on your selected home size. Final pricing confirmed after a free on-site inspection.**
-- [6.8] Button: **Reveal My Price**
+## STEP 6 — Claim your $1,000 discount (in-person estimate offer)
+- [6A.1] Eyebrow pill: **LIMITED-TIME OFFER**   (small uppercase gold badge)
+- [6A.2] Headline: **Claim your $1,000 roof discount**   ("$1,000" highlighted in gold)
+- [6A.3] Subtext: **Book a free in-person estimate and we'll take $1,000 off your new roof. Our local specialist confirms exact measurements and locks in your final price — no pressure, no obligation.**
+- [6A.4] Value bullet 1: **$1,000 off your roof replacement**
+- [6A.5] Value bullet 2: **Exact, guaranteed pricing — not just a satellite estimate**
+- [6A.6] Value bullet 3: **100% free & no obligation**
+- [6A.7] Primary button: **Sounds good!**   (→ skips the satellite reveal, goes straight to contact/booking)
+- [6A.8] Secondary link: **For now, just show my satellite estimate**   (→ continues to the satellite estimate reveal)
 
-### STEP 6 — Measuring (shown briefly if measurement is still running)
-- [6.9] Heading: **Measuring your roof…**
-- [6.10] Subtext: **Pulling satellite imagery for {address}.**   ({address} is auto-filled)
-
-### STEP 6-ALT — Manual size fallback (only if the address can't be auto-measured)
-- [6.11] Heading: **About how big is your home?**
-- [6.12] Subtext: **We couldn't auto-measure this address — pick the closest match and we'll refine it during your free inspection.**
-- [6.13] Option 1: **Small home / single story (~1,200 sqft roof)**
-- [6.14] Option 2: **Average home (~1,800 sqft roof)**
-- [6.15] Option 3: **Large home / two story (~2,600 sqft roof)**
-- [6.16] Option 4: **Very large home (~3,500+ sqft roof)**
+(The "Sounds good!" choice is forwarded to GHL as `wants_in_person: true` + `discount_offer: 1000`.)
 
 ---
 
-## STEP 7 — Contact (final, submits) — name + email + phone on one screen
-- [7.1] Heading: **Where should we send your estimate?**
-- [7.2] Subtext: **A Peak Builders roofing specialist will confirm your estimate and schedule your free inspection.**
-- [7.3] Field 1 label: **Full Name**  · placeholder: **Enter your full name**
-- [7.4] Field 2 label: **Email Address**  · placeholder: **you@example.com**
-- [7.5] Field 3 label: **Phone Number**  · placeholder: **(555) 555-5555**
-- [7.6] Button (idle): **See My Estimate**
-- [7.7] Button (submitting): **Submitting...**
+## STEP 7 — Instant estimate reveal (price blurred until they continue)
+- [7.1] Heading: **Your instant estimate is ready**
+- [7.2] Stat label 1: **Roof Area**   (value auto: e.g. "3,010 sqft")
+- [7.3] Stat label 2: **Roofing Squares**   (value auto: e.g. "30.1")
+- [7.4] Price label: **Estimated Project Cost**   (value auto: e.g. "$16,200 – $21,900")
+- [7.5] Blur overlay text: **Enter your info to reveal your price**
+- [7.6] Footnote (satellite): **Preliminary estimate based on satellite roof measurement. Final pricing confirmed after a free on-site inspection.**
+- [7.7] Footnote (manual): **Preliminary estimate based on your selected home size. Final pricing confirmed after a free on-site inspection.**
+- [7.8] Button: **Reveal My Price**
+
+### STEP 7 — Measuring (shown briefly if measurement is still running)
+- [7.9] Heading: **Measuring your roof…**
+- [7.10] Subtext: **Pulling satellite imagery for {address}.**   ({address} is auto-filled)
+
+### STEP 7-ALT — Manual size fallback (only if the address can't be auto-measured)
+- [7.11] Heading: **About how big is your home?**
+- [7.12] Subtext: **We couldn't auto-measure this address — pick the closest match and we'll refine it during your free inspection.**
+- [7.13] Option 1: **Small home / single story (~1,200 sqft roof)**
+- [7.14] Option 2: **Average home (~1,800 sqft roof)**
+- [7.15] Option 3: **Large home / two story (~2,600 sqft roof)**
+- [7.16] Option 4: **Very large home (~3,500+ sqft roof)**
+
+---
+
+## STEP 8 — Contact (final, submits) — name + email + phone on one screen
+- [8.1] Heading: **Where should we send your estimate?**   (if they clicked "Sounds good!": **Let's lock in your $1,000 discount**)
+- [8.2] Subtext: **A Peak Builders roofing specialist will confirm your estimate and schedule your free inspection.**   (in-person path: **Tell us where to reach you and a Peak Builders specialist will schedule your free in-person estimate and apply your $1,000 off.**)
+- [8.3] Field 1 label: **Full Name**  · placeholder: **Enter your full name**
+- [8.4] Field 2 label: **Email Address**  · placeholder: **you@example.com**
+- [8.5] Field 3 label: **Phone Number**  · placeholder: **(555) 555-5555**
+- [8.6] Button (idle): **See My Estimate**   (in-person path: **Book My Free Estimate**)
+- [8.7] Button (submitting): **Submitting...**
 
 ---
 

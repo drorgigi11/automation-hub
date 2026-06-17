@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { sendLeadEmail } from '@/lib/send-lead-email'
+import { forwardLeadToGhl } from '@/lib/ghl-forward'
 import type { Lead } from '@/lib/supabase'
 
 interface IncomingLead {
@@ -20,6 +21,9 @@ interface IncomingLead {
   financing?: string
   roof_pitch?: string
   roof_type?: string
+  // Claimed the $1,000 in-person estimate offer (instant-quote step 6)
+  wants_in_person?: boolean
+  discount_offer?: number | null
   // Instant-quote roof report (satellite measurement + computed estimate)
   address?: string
   lat?: number | null
@@ -166,6 +170,7 @@ export async function POST(req: NextRequest) {
       body.roof_pitch && `Roof pitch: ${body.roof_pitch}`,
       (body.roof_type ?? projectType) && `Roof type: ${body.roof_type ?? projectType}`,
       body.financing && `Financing: ${body.financing}`,
+      body.wants_in_person && 'Requested in-person estimate: YES ($1,000 discount offer)',
       body.homeowner && `Homeowner: ${body.homeowner}`,
       timeline && `Timeline: ${timeline}`,
       body.roof_complexity && `Roof complexity: ${body.roof_complexity}`,
@@ -176,65 +181,59 @@ export async function POST(req: NextRequest) {
       .filter(Boolean)
       .join('\n') || null
 
-  // Forward to GoHighLevel inbound webhook.
-  const ghlUrl = process.env.GHL_PEAKBUILDERS_WEBHOOK_URL
-  if (ghlUrl) {
-    try {
-      const ghlRes = await fetch(ghlUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          full_name: name,
-          name,
-          first_name: firstName,
-          last_name: lastName,
-          email,
-          phone,
-          zip,
-          project_type: projectType,
-          timeline,
-          homeowner: (body.homeowner ?? '').toString().trim() || null,
-          financing: (body.financing ?? '').toString().trim() || null,
-          roof_pitch: (body.roof_pitch ?? '').toString().trim() || null,
-          roof_type: (body.roof_type ?? '').toString().trim() || null,
-          // Full roof report dumped into one GHL field ({{contact.proj_details}}).
-          proj_details: projDetails,
-          page_url: body.page_url ?? null,
-          landing_page: body.landing_page ?? null,
-          referrer: body.referrer ?? null,
-          utm_source: body.utm_source ?? null,
-          utm_medium: body.utm_medium ?? null,
-          utm_campaign: body.utm_campaign ?? null,
-          utm_content: body.utm_content ?? null,
-          utm_term: body.utm_term ?? null,
-          utm_id: body.utm_id ?? null,
-          campaign: campaignName,
-          campaign_name: campaignName,
-          ad_set: adsetName,
-          adset_name: adsetName,
-          ad: adName,
-          ad_name: adName,
-          fbclid: body.fbclid ?? null,
-          gclid: body.gclid ?? null,
-          ttclid: body.ttclid ?? null,
-          msclkid: body.msclkid ?? null,
-          submitted_at: body.submitted_at ?? new Date().toISOString(),
-          // GHL contact lead.source — tag everything from this funnel as dror_gigi.
-          source: 'dror_gigi',
-          // Preserve the original page/source that the lead came in on.
-          source_page: body.source ?? 'peak-builders.net',
-          landing_variant: body.landing_variant ?? null,
-        }),
-      })
-      if (!ghlRes.ok) {
-        console.error('GHL webhook returned non-ok:', ghlRes.status, await ghlRes.text().catch(() => ''))
-      }
-    } catch (err) {
-      console.error('GHL webhook fetch failed:', err)
-    }
-  } else {
-    console.warn('GHL_PEAKBUILDERS_WEBHOOK_URL not configured — lead saved to Supabase only')
+  // Forward to GoHighLevel inbound webhook. Delivery status is tracked on the
+  // lead row so a transient GHL failure is retried by /api/cron/ghl-retry
+  // rather than silently lost.
+  const ghlPayload = {
+    full_name: name,
+    name,
+    first_name: firstName,
+    last_name: lastName,
+    email,
+    phone,
+    zip,
+    project_type: projectType,
+    timeline,
+    homeowner: (body.homeowner ?? '').toString().trim() || null,
+    financing: (body.financing ?? '').toString().trim() || null,
+    roof_pitch: (body.roof_pitch ?? '').toString().trim() || null,
+    roof_type: (body.roof_type ?? '').toString().trim() || null,
+    wants_in_person: body.wants_in_person === true,
+    discount_offer: body.discount_offer ?? null,
+    // Full roof report dumped into one GHL field ({{contact.proj_details}}).
+    proj_details: projDetails,
+    page_url: body.page_url ?? null,
+    landing_page: body.landing_page ?? null,
+    referrer: body.referrer ?? null,
+    utm_source: body.utm_source ?? null,
+    utm_medium: body.utm_medium ?? null,
+    utm_campaign: body.utm_campaign ?? null,
+    utm_content: body.utm_content ?? null,
+    utm_term: body.utm_term ?? null,
+    utm_id: body.utm_id ?? null,
+    campaign: campaignName,
+    campaign_name: campaignName,
+    ad_set: adsetName,
+    adset_name: adsetName,
+    ad: adName,
+    ad_name: adName,
+    fbclid: body.fbclid ?? null,
+    gclid: body.gclid ?? null,
+    ttclid: body.ttclid ?? null,
+    msclkid: body.msclkid ?? null,
+    submitted_at: body.submitted_at ?? new Date().toISOString(),
+    // GHL contact lead.source — tag everything from this funnel as dror_gigi.
+    source: 'dror_gigi',
+    // Preserve the original page/source that the lead came in on.
+    source_page: body.source ?? 'peak-builders.net',
+    landing_variant: body.landing_variant ?? null,
   }
+  await forwardLeadToGhl({
+    leadId: insertedLead?.id ?? null,
+    ghlUrl: process.env.GHL_PEAKBUILDERS_WEBHOOK_URL,
+    payload: ghlPayload,
+    label: 'peakbuilders',
+  })
 
   return NextResponse.json({ ok: true })
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { sendLeadEmail } from '@/lib/send-lead-email'
+import { forwardLeadToGhl } from '@/lib/ghl-forward'
 import type { Lead } from '@/lib/supabase'
 
 // Peak Builders DENVER basement-finishing funnel.
@@ -123,50 +124,42 @@ export async function POST(req: NextRequest) {
       .join('\n') || null
 
   // Forward to the DENVER GoHighLevel inbound webhook (separate from San Diego).
-  const ghlUrl = process.env.GHL_PEAKBUILDERS_DENVER_WEBHOOK_URL
-  if (ghlUrl) {
-    try {
-      const ghlRes = await fetch(ghlUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          full_name: name,
-          name,
-          first_name: firstName,
-          last_name: lastName,
-          email,
-          phone,
-          zip,
-          project_type: projectType,
-          homeowner,
-          basement_goals: goals.join(', ') || null,
-          // All basement quiz answers dumped into one GHL field ({{contact.proj_details}}).
-          proj_details: projDetails,
-          page_url: body.page_url ?? null,
-          landing_page: body.landing_page ?? 'denver_basements',
-          utm_source: body.utm_source ?? null,
-          utm_medium: body.utm_medium ?? null,
-          utm_campaign: body.utm_campaign ?? null,
-          utm_content: body.utm_content ?? null,
-          utm_term: body.utm_term ?? null,
-          fbclid: body.fbclid ?? null,
-          gclid: body.gclid ?? null,
-          submitted_at: body.submitted_at ?? new Date().toISOString(),
-          // GHL contact lead.source — agency attribution.
-          source: 'dror_gigi',
-          // Mark the originating funnel so Denver is never confused with San Diego.
-          source_page: 'peak-builders.net/denver_basements',
-        }),
-      })
-      if (!ghlRes.ok) {
-        console.error('Denver GHL webhook returned non-ok:', ghlRes.status, await ghlRes.text().catch(() => ''))
-      }
-    } catch (err) {
-      console.error('Denver GHL webhook fetch failed:', err)
-    }
-  } else {
-    console.warn('GHL_PEAKBUILDERS_DENVER_WEBHOOK_URL not configured — Denver lead saved to Supabase only')
+  // Delivery status is tracked on the lead row so a transient failure is retried
+  // by /api/cron/ghl-retry rather than silently lost.
+  const ghlPayload = {
+    full_name: name,
+    name,
+    first_name: firstName,
+    last_name: lastName,
+    email,
+    phone,
+    zip,
+    project_type: projectType,
+    homeowner,
+    basement_goals: goals.join(', ') || null,
+    // All basement quiz answers dumped into one GHL field ({{contact.proj_details}}).
+    proj_details: projDetails,
+    page_url: body.page_url ?? null,
+    landing_page: body.landing_page ?? 'denver_basements',
+    utm_source: body.utm_source ?? null,
+    utm_medium: body.utm_medium ?? null,
+    utm_campaign: body.utm_campaign ?? null,
+    utm_content: body.utm_content ?? null,
+    utm_term: body.utm_term ?? null,
+    fbclid: body.fbclid ?? null,
+    gclid: body.gclid ?? null,
+    submitted_at: body.submitted_at ?? new Date().toISOString(),
+    // GHL contact lead.source — agency attribution.
+    source: 'dror_gigi',
+    // Mark the originating funnel so Denver is never confused with San Diego.
+    source_page: 'peak-builders.net/denver_basements',
   }
+  await forwardLeadToGhl({
+    leadId: insertedLead?.id ?? null,
+    ghlUrl: process.env.GHL_PEAKBUILDERS_DENVER_WEBHOOK_URL,
+    payload: ghlPayload,
+    label: 'peakbuilders-denver',
+  })
 
   return NextResponse.json({ ok: true })
 }

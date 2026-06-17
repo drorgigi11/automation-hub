@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Loader2, Home, DollarSign, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Loader2, Home, DollarSign, ShieldCheck, CheckCircle2 } from 'lucide-react'
 import AddressAutocomplete, { type SelectedAddress } from './AddressAutocomplete'
 import RoofEstimate from './RoofEstimate'
 import {
@@ -17,6 +17,7 @@ interface FormData {
   pitch: string      // flat | low | moderate | steep | not-sure
   roofType: string   // asphalt | tiles | flat | not-sure
   financing: string  // yes | no | maybe
+  inPerson: string   // '' | yes | no — claimed the $1,000 in-person estimate offer
   name: string
   email: string
   phone: string
@@ -68,8 +69,8 @@ interface LeadFormProps {
 
 // Steps:
 // 1 intro · 2 address · 3 roof pitch · 4 roof type · 5 financing ·
-// 6 estimate reveal · 7 contact (name+email+phone, submits)
-const TOTAL_STEPS = 7
+// 6 $1,000 in-person offer · 7 estimate reveal · 8 contact (name+email+phone, submits)
+const TOTAL_STEPS = 8
 
 const extractZip = (address: string): string => {
   const matches = address.match(/\b\d{5}\b/g)
@@ -84,6 +85,7 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
     pitch: '',
     roofType: '',
     financing: '',
+    inPerson: '',
     name: '',
     email: '',
     phone: '',
@@ -157,6 +159,18 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
     setTimeout(goToNextStep, 130)
   }
 
+  // Step 6 — $1,000 in-person estimate offer.
+  // Accept → skip the self-serve satellite reveal and go straight to contact (step 8).
+  const acceptOffer = () => {
+    setFormData(prev => ({ ...prev, inPerson: 'yes' }))
+    setStep(8)
+  }
+  // Decline → continue to the satellite estimate reveal (step 7).
+  const declineOffer = () => {
+    setFormData(prev => ({ ...prev, inPerson: 'no' }))
+    goToNextStep()
+  }
+
   const getEstimate = () =>
     calculateRoofEstimate({
       areaMeters2: roofRef.current.areaMeters2,
@@ -218,6 +232,8 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
       roof_type: data.roofType || null,
       roof_complexity: estimate.complexity,
       financing: data.financing || null,
+      wants_in_person: data.inPerson === 'yes',
+      discount_offer: data.inPerson === 'yes' ? 1000 : null,
       material: estimate.material,
       estimate_low: estimate.estimateLow,
       estimate_high: estimate.estimateHigh,
@@ -456,7 +472,78 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
           </div>
         )
 
-      case 6: {
+      case 6:
+        return (
+          <div key="step6" className="pb-slide-up">
+            <span style={{
+              display: 'inline-block',
+              alignSelf: 'flex-start',
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: 'var(--pb-gold-dark)',
+              background: 'rgba(138,109,9,0.10)',
+              padding: '5px 11px',
+              borderRadius: 9999,
+              marginBottom: 14,
+            }}>
+              Limited-Time Offer
+            </span>
+            <h2 className="pb-serif" style={{
+              fontSize: 'clamp(1.4rem, 3.5vw, 1.7rem)',
+              fontWeight: 700,
+              marginBottom: 12,
+              lineHeight: 1.25,
+              color: 'var(--pb-card-fg)',
+            }}>
+              Claim your <span style={{ color: 'var(--pb-gold-dark)' }}>$1,000</span> roof discount
+            </h2>
+            <p style={{ fontSize: 14, color: 'var(--pb-muted-fg)', marginBottom: 18, lineHeight: 1.5 }}>
+              Book a free in-person estimate and we&apos;ll take $1,000 off your new roof. Our local
+              specialist confirms exact measurements and locks in your final price — no pressure,
+              no obligation.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '18px 0' }}>
+              {[
+                '$1,000 off your roof replacement',
+                'Exact, guaranteed pricing — not just a satellite estimate',
+                '100% free & no obligation',
+              ].map(text => (
+                <div key={text} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                  <CheckCircle2 size={18} style={{ color: 'var(--pb-primary)', flexShrink: 0, marginTop: 1 }} />
+                  <span style={{ fontSize: 14, color: 'var(--pb-card-fg)', lineHeight: 1.4 }}>{text}</span>
+                </div>
+              ))}
+            </div>
+            <button type="button" className="pb-btn-cta" onClick={acceptOffer}>
+              Sounds good!
+              <ArrowRight size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={declineOffer}
+              style={{
+                display: 'block',
+                width: '100%',
+                marginTop: 14,
+                padding: '6px 0',
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: 13,
+                color: 'var(--pb-muted-fg)',
+                textAlign: 'center',
+              }}
+              onMouseEnter={e => { e.currentTarget.style.textDecoration = 'underline' }}
+              onMouseLeave={e => { e.currentTarget.style.textDecoration = 'none' }}
+            >
+              For now, just show my satellite estimate
+            </button>
+          </div>
+        )
+
+      case 7: {
         // Measurement still running → show a brief loader until it resolves.
         if (roof.status === 'idle' || roof.status === 'loading') {
           return (
@@ -523,9 +610,10 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
         )
       }
 
-      case 7:
+      case 8: {
+        const inPersonMode = formData.inPerson === 'yes'
         return (
-          <div key="step7" className="pb-slide-up">
+          <div key="step8" className="pb-slide-up">
             <h2 className="pb-serif" style={{
               fontSize: 'clamp(1.4rem, 3.5vw, 1.7rem)',
               fontWeight: 700,
@@ -533,12 +621,15 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
               lineHeight: 1.25,
               color: 'var(--pb-card-fg)',
             }}>
-              Where should we send your estimate?
+              {inPersonMode ? "Let's lock in your $1,000 discount" : 'Where should we send your estimate?'}
             </h2>
             <p style={{ fontSize: 14, color: 'var(--pb-muted-fg)', marginBottom: 22, lineHeight: 1.5 }}>
-              A Peak Builders roofing specialist will confirm your estimate and schedule your free inspection.
+              {inPersonMode
+                ? 'Tell us where to reach you and a Peak Builders specialist will schedule your free in-person estimate and apply your $1,000 off.'
+                : 'A Peak Builders roofing specialist will confirm your estimate and schedule your free inspection.'}
             </p>
             <ContactStep
+              inPersonMode={inPersonMode}
               values={{ name: formData.name, email: formData.email, phone: formData.phone }}
               errors={errors}
               onChange={(field, value) => setFormData(prev => ({ ...prev, [field]: value }))}
@@ -558,6 +649,7 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
             )}
           </div>
         )
+      }
 
       default:
         return null
@@ -653,9 +745,10 @@ interface ContactStepProps {
   onChange: (field: 'name' | 'email' | 'phone', value: string) => void
   onSubmit: () => void
   isSubmitting: boolean
+  inPersonMode?: boolean
 }
 
-function ContactStep({ values, errors, onChange, onSubmit, isSubmitting }: ContactStepProps) {
+function ContactStep({ values, errors, onChange, onSubmit, isSubmitting, inPersonMode }: ContactStepProps) {
   const handleSubmit = useCallback((e: React.FormEvent) => {
     e.preventDefault()
     onSubmit()
@@ -691,7 +784,7 @@ function ContactStep({ values, errors, onChange, onSubmit, isSubmitting }: Conta
       />
       <button type="submit" className="pb-btn-cta" style={{ marginTop: 4 }} disabled={isSubmitting}>
         {isSubmitting && <Loader2 size={16} style={{ animation: 'pbSpin 1s linear infinite' }} />}
-        {isSubmitting ? 'Submitting...' : 'See My Estimate'}
+        {isSubmitting ? 'Submitting...' : inPersonMode ? 'Book My Free Estimate' : 'See My Estimate'}
         {!isSubmitting && <ArrowRight size={16} />}
       </button>
     </form>
