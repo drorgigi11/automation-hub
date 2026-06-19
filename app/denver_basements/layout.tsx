@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
+import PixelPageView from '../peakbuilders/_components/PixelPageView'
 
 export const metadata: Metadata = {
   title: 'Peak Builders Denver — Free Basement Design Consultation',
@@ -10,7 +11,21 @@ export const metadata: Metadata = {
 export default function PeakBuildersDenverLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      {/* Microsoft Clarity — shares the Peak Builders project. Denver Meta Pixel still TBD. */}
+      {/* Meta Pixel — shares the Peak Builders pixel (same as San Diego) */}
+      <Script id="fb-pixel-denver" strategy="afterInteractive">{`
+        !function(f,b,e,v,n,t,s)
+        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+        n.queue=[];t=b.createElement(e);t.async=!0;
+        t.src=v;s=b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t,s)}(window, document,'script',
+        'https://connect.facebook.net/en_US/fbevents.js');
+        fbq('init', '1168941604681692');
+      `}</Script>
+      {/* PageView (browser + server CAPI, deduplicated via shared eventID) */}
+      <PixelPageView />
+      {/* Microsoft Clarity — shares the Peak Builders project. */}
       <Script id="ms-clarity-denver" strategy="afterInteractive">{`
         (function(c,l,a,r,i,t,y){
             c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
