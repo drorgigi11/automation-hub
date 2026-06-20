@@ -78,6 +78,9 @@ export async function POST(req: NextRequest) {
     zip_code: zip,
     client: 'peakbuilders-denver',
     received_at: new Date().toISOString(),
+    // The thank-you page fires the Meta `Lead` (browser pixel) for this lead, so the
+    // CAPI backfill (/api/admin/denver-capi-backfill) must skip it to avoid double-counting.
+    meta_lead_reported: 'browser',
   }
 
   let insertedLead: Lead | null = null
