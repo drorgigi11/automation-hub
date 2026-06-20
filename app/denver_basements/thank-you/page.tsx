@@ -1,4 +1,5 @@
 import Header from '../_components/Header'
+import LeadPixel from '../_components/LeadPixel'
 import { CheckCircle } from 'lucide-react'
 
 export const metadata = {
@@ -8,6 +9,8 @@ export const metadata = {
 export default function PeakBuildersDenverThankYou() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--pb-bg)' }}>
+      {/* Fires the Meta `Lead` conversion (pixel + retry until fbq is ready). */}
+      <LeadPixel />
       <Header />
       <main
         style={{
