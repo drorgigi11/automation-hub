@@ -9,6 +9,7 @@ const PUBLIC_PATHS = [
   '/api/webhooks',
   '/api/peakbuilders',
   '/api/denver_basements',
+  '/api/sandiego_decks',
   '/api/capi-event',
   '/api/debug-sheets',
   '/api/admin',
@@ -20,6 +21,7 @@ const PUBLIC_PATHS = [
   '/renovision',
   '/peakbuilders',
   '/denver_basements',
+  '/sandiego_decks',
   '/thank-you',
   '/privacy',
 ]
@@ -46,6 +48,7 @@ export async function middleware(req: NextRequest) {
   const mountPath = CUSTOM_DOMAINS[hostname]
   if (mountPath && !pathname.startsWith(mountPath)
       && !pathname.startsWith('/denver_basements')
+      && !pathname.startsWith('/sandiego_decks')
       && !pathname.startsWith('/_next')
       && !pathname.startsWith('/api')
       && !pathname.includes('.')) {
