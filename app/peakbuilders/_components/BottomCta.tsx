@@ -3,12 +3,15 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, X } from 'lucide-react'
 import LeadForm from './LeadForm'
+import QuoteLeadForm from './QuoteLeadForm'
 
 interface BottomCtaProps {
   variant?: 'standard' | 'financing'
+  // Which form the popup opens. Must match whatever the page renders inline.
+  form?: 'lead' | 'quote'
 }
 
-export default function BottomCta({ variant = 'standard' }: BottomCtaProps = {}) {
+export default function BottomCta({ variant = 'standard', form = 'lead' }: BottomCtaProps = {}) {
   const [open, setOpen] = useState(false)
   const buttonText = variant === 'financing' ? 'Check if You Qualify' : 'Get My Free Estimate'
 
@@ -103,7 +106,7 @@ export default function BottomCta({ variant = 'standard' }: BottomCtaProps = {})
             >
               <X size={20} />
             </button>
-            <LeadForm variant={variant} />
+            {form === 'quote' ? <QuoteLeadForm variant={variant} /> : <LeadForm variant={variant} />}
           </div>
         </div>
       )}
