@@ -79,8 +79,18 @@ export async function sendLeadEmail(lead: Lead) {
       ? `$${Number(raw.estimate_low).toLocaleString()} – $${Number(raw.estimate_high).toLocaleString()}`
       : ''
 
+  // Rendered for both answers (not just YES): `raw.wants_in_person && ...` would
+  // silently drop the row for everyone who declined the visit.
+  const inPersonRow =
+    raw.wants_in_person == null
+      ? ''
+      : raw.wants_in_person
+        ? `<tr><td><b>In-Home Estimate</b></td><td><b>YES</b> - $1,000 discount offer claimed</td></tr>`
+        : `<tr><td><b>In-Home Estimate</b></td><td>No - online estimate only</td></tr>`
+
   const roofRows = [
     raw.address       && `<tr><td><b>Address</b></td><td>${esc(raw.address)}</td></tr>`,
+    inPersonRow,
     estimateRange     && `<tr><td><b>Estimated Cost</b></td><td>${estimateRange}</td></tr>`,
     raw.roof_sqft     && `<tr><td><b>Roof Area</b></td><td>${Number(raw.roof_sqft).toLocaleString()} sqft</td></tr>`,
     raw.roof_squares  && `<tr><td><b>Roofing Squares</b></td><td>${esc(raw.roof_squares)}</td></tr>`,

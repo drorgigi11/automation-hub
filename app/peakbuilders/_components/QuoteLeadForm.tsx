@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Loader2, Home, DollarSign, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Loader2, Home, DollarSign, ShieldCheck, CheckCircle2 } from 'lucide-react'
 import AddressAutocomplete, { type SelectedAddress } from './AddressAutocomplete'
 import RoofEstimate from './RoofEstimate'
 import {
@@ -17,6 +17,7 @@ interface FormData {
   pitch: string      // flat | low | moderate | steep | not-sure
   roofType: string   // asphalt | tiles | flat | not-sure
   financing: string  // yes | no | maybe
+  inPerson: string   // '' | yes | no - claimed the $1,000 in-home consultation offer
   name: string
   email: string
   phone: string
@@ -68,8 +69,12 @@ interface LeadFormProps {
 
 // Steps:
 // 1 intro · 2 address · 3 roof pitch · 4 roof type · 5 financing ·
-// 6 estimate reveal · 7 contact (name+email+phone, submits)
-const TOTAL_STEPS = 7
+// 6 estimate reveal · 7 how-to-get-your-price choice · 8 contact (name+email+phone, submits)
+//
+// Step 7 splits the funnel: accepting the in-home consultation ($1,000 off) lands on the
+// converting thank-you page, declining lands on the non-converting estimate page. Both
+// paths still go through step 8 and submit the lead identically.
+const TOTAL_STEPS = 8
 
 const extractZip = (address: string): string => {
   const matches = address.match(/\b\d{5}\b/g)
@@ -84,6 +89,7 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
     pitch: '',
     roofType: '',
     financing: '',
+    inPerson: '',
     name: '',
     email: '',
     phone: '',
@@ -157,6 +163,13 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
     setTimeout(goToNextStep, 130)
   }
 
+  // Step 7 - how the homeowner wants their price. Both answers continue to the
+  // contact step; the answer only decides which thank-you page they land on.
+  const handlePriceChoice = (value: 'yes' | 'no') => {
+    setFormData(prev => ({ ...prev, inPerson: value }))
+    setTimeout(goToNextStep, 130)
+  }
+
   const getEstimate = () =>
     calculateRoofEstimate({
       areaMeters2: roofRef.current.areaMeters2,
@@ -218,6 +231,8 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
       roof_type: data.roofType || null,
       roof_complexity: estimate.complexity,
       financing: data.financing || null,
+      wants_in_person: data.inPerson === 'yes',
+      discount_offer: data.inPerson === 'yes' ? 1000 : null,
       material: estimate.material,
       estimate_low: estimate.estimateLow,
       estimate_high: estimate.estimateHigh,
@@ -272,7 +287,10 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
 
     const host = typeof window !== 'undefined' ? window.location.hostname.replace(/^www\./, '') : ''
     const onCustomDomain = host === 'peak-builders.net'
-    router.push(onCustomDomain ? '/thank-you' : '/peakbuilders/thank-you')
+    // Only the in-home path counts as a conversion: /thank-you fires the Meta Lead
+    // event, /your-estimate deliberately does not. Both leads reach GHL either way.
+    const path = data.inPerson === 'yes' ? '/thank-you' : '/your-estimate'
+    router.push(onCustomDomain ? path : `/peakbuilders${path}`)
   }
 
   const renderProgressBar = () => (
@@ -526,6 +544,87 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
       case 7:
         return (
           <div key="step7" className="pb-slide-up">
+            {sectionHeading('How would you like your price?')}
+
+            <button
+              type="button"
+              onClick={() => handlePriceChoice('yes')}
+              style={{
+                display: 'block',
+                width: '100%',
+                textAlign: 'left',
+                padding: '20px 22px',
+                borderRadius: 12,
+                border: '2px solid var(--pb-primary)',
+                background: '#f6fbf7',
+                cursor: 'pointer',
+                boxShadow: '0 6px 22px rgba(21,128,61,0.18)',
+                marginBottom: 14,
+              }}
+            >
+              <span style={{
+                display: 'inline-block',
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: 'var(--pb-gold-dark)',
+                background: 'rgba(245,197,24,0.22)',
+                padding: '5px 11px',
+                borderRadius: 9999,
+                marginBottom: 12,
+              }}>
+                $1,000 Off
+              </span>
+              <span style={{
+                display: 'block',
+                fontSize: 'clamp(1.05rem, 2.6vw, 1.2rem)',
+                fontWeight: 700,
+                color: 'var(--pb-card-fg)',
+                lineHeight: 1.3,
+                marginBottom: 12,
+              }}>
+                Free in-home consultation + $1,000 off
+              </span>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 9, marginBottom: 16 }}>
+                {[
+                  '$1,000 off your new roof',
+                  'A roofing expert measures your roof and locks in your exact final price',
+                  'You still get your instant estimate right now',
+                  'Free, no obligation',
+                ].map(text => (
+                  <span key={text} style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
+                    <CheckCircle2 size={17} style={{ color: 'var(--pb-primary)', flexShrink: 0, marginTop: 1 }} />
+                    <span style={{ fontSize: 14, color: 'var(--pb-card-fg)', lineHeight: 1.4 }}>{text}</span>
+                  </span>
+                ))}
+              </span>
+              <span className="pb-btn-cta" style={{ pointerEvents: 'none' }}>
+                Yes - claim my $1,000 off
+                <ArrowRight size={16} />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="pb-btn-form"
+              onClick={() => handlePriceChoice('no')}
+              style={{ gap: 14 }}
+            >
+              <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3, textAlign: 'left' }}>
+                <span style={{ fontWeight: 700 }}>Just the online estimate</span>
+                <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--pb-muted-fg)', lineHeight: 1.4 }}>
+                  A satellite-based ballpark. No visit, no discount.
+                </span>
+              </span>
+              <ArrowRight size={16} style={{ opacity: 0.4, flexShrink: 0 }} />
+            </button>
+          </div>
+        )
+
+      case 8:
+        return (
+          <div key="step8" className="pb-slide-up">
             <h2 className="pb-serif" style={{
               fontSize: 'clamp(1.4rem, 3.5vw, 1.7rem)',
               fontWeight: 700,
@@ -533,10 +632,14 @@ export default function QuoteLeadForm({ variant = 'standard' }: LeadFormProps = 
               lineHeight: 1.25,
               color: 'var(--pb-card-fg)',
             }}>
-              Where should we send your estimate?
+              {formData.inPerson === 'yes'
+                ? 'Where should we send your estimate & booking details?'
+                : 'Where should we send your estimate?'}
             </h2>
             <p style={{ fontSize: 14, color: 'var(--pb-muted-fg)', marginBottom: 22, lineHeight: 1.5 }}>
-              A Peak Builders roofing specialist will confirm your estimate and schedule your free inspection.
+              {formData.inPerson === 'yes'
+                ? 'A Peak Builders roofing specialist will confirm your estimate and schedule your free in-home consultation, with your $1,000 discount applied.'
+                : 'A Peak Builders roofing specialist will confirm your estimate and schedule your free inspection.'}
             </p>
             <ContactStep
               values={{ name: formData.name, email: formData.email, phone: formData.phone }}

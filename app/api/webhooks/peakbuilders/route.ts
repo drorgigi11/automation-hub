@@ -21,7 +21,7 @@ interface IncomingLead {
   financing?: string
   roof_pitch?: string
   roof_type?: string
-  // Claimed the $1,000 in-person estimate offer (instant-quote step 6)
+  // Claimed the $1,000 in-home consultation offer (instant-quote step 7)
   wants_in_person?: boolean
   discount_offer?: number | null
   // Instant-quote roof report (satellite measurement + computed estimate)
@@ -170,7 +170,12 @@ export async function POST(req: NextRequest) {
       body.roof_pitch && `Roof pitch: ${body.roof_pitch}`,
       (body.roof_type ?? projectType) && `Roof type: ${body.roof_type ?? projectType}`,
       body.financing && `Financing: ${body.financing}`,
-      body.wants_in_person && 'Requested in-person estimate: YES ($1,000 discount offer)',
+      // Always stated, both ways: sales needs to know a lead declined the visit,
+      // not just infer it from a missing line.
+      body.wants_in_person != null &&
+        (body.wants_in_person
+          ? 'Requested in-home estimate: YES ($1,000 discount offer)'
+          : 'Requested in-home estimate: NO (online estimate only)'),
       body.homeowner && `Homeowner: ${body.homeowner}`,
       timeline && `Timeline: ${timeline}`,
       body.roof_complexity && `Roof complexity: ${body.roof_complexity}`,
