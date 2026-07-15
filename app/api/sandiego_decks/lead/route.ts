@@ -6,10 +6,11 @@ import type { Lead } from '@/lib/supabase'
 
 // Peak Builders SAN DIEGO deck-building funnel.
 //
-// Per Dror's decision, these leads reuse the existing San Diego GoHighLevel
-// inbound webhook (GHL_PEAKBUILDERS_WEBHOOK_URL) — the same pipeline as the San
-// Diego roofing funnel — rather than a separate one like Denver. The client tag
-// stays 'peakbuilders' so email recipients + the full-details dump in
+// Leads forward to a DEDICATED GoHighLevel inbound webhook for the decks funnel
+// (GHL_PEAKBUILDERS_SANDIEGO_DECKS_WEBHOOK_URL), kept separate from the San Diego
+// roofing pipeline. Until that env var is set it falls back to the shared San
+// Diego webhook (GHL_PEAKBUILDERS_WEBHOOK_URL) so no lead is ever dropped. The
+// client tag stays 'peakbuilders' so email recipients + the full-details dump in
 // send-lead-email are reused, and the landing_page / source_page fields keep
 // deck leads distinguishable from roofing leads downstream.
 
@@ -124,9 +125,13 @@ export async function POST(req: NextRequest) {
       .filter(Boolean)
       .join('\n') || null
 
-  // Forward to the San Diego GoHighLevel inbound webhook (shared with roofing).
+  // Forward to the dedicated decks GoHighLevel inbound webhook (falls back to the
+  // shared San Diego webhook until the dedicated env var is configured).
   // Delivery status is tracked on the lead row so a transient failure is retried
   // by /api/cron/ghl-retry rather than silently lost.
+  const decksGhlUrl =
+    process.env.GHL_PEAKBUILDERS_SANDIEGO_DECKS_WEBHOOK_URL ||
+    process.env.GHL_PEAKBUILDERS_WEBHOOK_URL
   const ghlPayload = {
     full_name: name,
     name,
@@ -157,7 +162,7 @@ export async function POST(req: NextRequest) {
   }
   await forwardLeadToGhl({
     leadId: insertedLead?.id ?? null,
-    ghlUrl: process.env.GHL_PEAKBUILDERS_WEBHOOK_URL,
+    ghlUrl: decksGhlUrl,
     payload: ghlPayload,
     label: 'peakbuilders-sandiego-decks',
   })
